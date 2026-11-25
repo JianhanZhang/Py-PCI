@@ -1,1 +1,1 @@
-# PyPCI
+# Py-PCI
