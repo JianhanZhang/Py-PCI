@@ -16,7 +16,9 @@ def construct_instrument(z, a, x=None):
 
 class ProximalGMM(BaseProximalOR):
 
-    def __init__(self, treatment_type="binary", weighting_type="optimal", construct_features=construct_features, construct_instrument=construct_instrument):
+    def __init__(self, treatment_type="binary", weighting_type="optimal", 
+                 construct_features=construct_features, 
+                 construct_instrument=construct_instrument):
         super().__init__(treatment_type=treatment_type)
         self.construct_features = construct_features
         self.construct_instrument = construct_instrument
