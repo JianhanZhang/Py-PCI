@@ -23,6 +23,13 @@ class Proximal2SLS(BaseProximalOR):
         self.construct_features_stage1 = construct_features_stage1
         self.construct_features_stage2 = construct_features_stage2
 
+    def _new_unfitted(self):
+        return Proximal2SLS(
+            treatment_type=self.treatment_type,
+            construct_features_stage1=self.construct_features_stage1,
+            construct_features_stage2=self.construct_features_stage2
+        )
+
     def fit(self, y, a, z, w, x=None):
         Z = self.construct_features_stage1(z=z, a=a, x=x)
         D = self.construct_features_stage2(w=w, a=a, x=x)
@@ -45,12 +52,3 @@ class Proximal2SLS(BaseProximalOR):
     def predict_bridge(self, w, a, x=None):
         D_new = self.construct_features_stage2(w=w, a=a, x=x)
         return D_new @ self.theta_hat
-
-    def _moment_conditions(self):
-        pass
-
-    def _moment_jacobian(self):
-        pass
-
-    def _weighting_matrix(self):
-        pass

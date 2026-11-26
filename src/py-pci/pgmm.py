@@ -1,5 +1,5 @@
 '''Proximal outcome regression with generalized method of moments (GMM).'''
-from numpy import np
+import numpy as np
 from .base import BaseProximalOR
 
 def construct_features(w, a, x=None):
@@ -24,6 +24,14 @@ class ProximalGMM(BaseProximalOR):
         self.construct_instrument = construct_instrument
         self.weighting_type = weighting_type
 
+    def _new_unfitted(self):
+        return ProximalGMM(
+            treatment_type=self.treatment_type,
+            weighting_type=self.weighting_type,
+            construct_features=self.construct_features,
+            construct_instrument=self.construct_instrument
+        )
+
     def fit(self, y, a, z, w, x=None):
         D = self.construct_features(w=w, a=a, x=x)
         Z = self.construct_instrument(z=z, a=a, x=x)
@@ -47,9 +55,6 @@ class ProximalGMM(BaseProximalOR):
         residuals = y - D @ theta
         moments = Z * residuals[:, None]
         return moments
-
-    def _moment_jacobian(self):
-        pass
 
     def _weighting_matrix(self, Z, D, y):
         n, q = Z.shape
