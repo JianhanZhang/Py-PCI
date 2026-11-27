@@ -3,13 +3,6 @@ from abc import ABC, abstractmethod
 import numpy as np
 from .utils import bootstrap_ci
 
-'''def construct_features(w, a, x=None):
-    if x is not None:
-        return np.column_stack((w, a, x))
-    else:
-        return np.column_stack((w, a))'''
-
-
 class BaseProximalOR(ABC):
 
     def __init__(self, treatment_type="binary"):
@@ -43,7 +36,7 @@ class BaseProximalOR(ABC):
 
         return means
 
-    def estimate_ate(self, a1_list, a0_list):
+    def estimate_ate(self, a0_list, a1_list):
         self._check_is_fitted()
         if len(a0_list) != len(a1_list):
             raise ValueError("a0_list and a1_list must have the same length.")
