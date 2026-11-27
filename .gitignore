@@ -227,3 +227,4 @@ __marimo__/
 .AppleDouble
 .LSOverride
 ._*
+.venv/
