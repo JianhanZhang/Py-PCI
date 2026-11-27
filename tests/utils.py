@@ -1,0 +1,65 @@
+'''Implement code for data-generating mechanism used for testing.'''
+import numpy as np
+from scipy.special import expit, softmax
+
+def generate_data(mode, n=1000, random_state=None):
+    if mode == "binary_a":
+        rng = np.random.default_rng(random_state)
+        u = rng.normal(0, 1, size=(n, 1))
+        e_x = rng.uniform(-1, 1, size=(n, 1))
+        x = u + e_x
+        prob_a = expit(-(x + u))
+        a = rng.binomial(1, prob_a, size=(n, 1))
+        e_z = rng.normal(0, 1, size=(n, 1))
+        z = x + 0.5 * u + 0.1 * e_z
+        e_w = rng.normal(0, 1, size=(n, 1))
+        w = x + 0.5 * u + 0.1 * e_w
+        e_y = rng.normal(0, 1, size=(n, 1))
+        y = a + x + w + u + 0.2 * e_y
+    elif mode == "polytomous_a":
+        rng = np.random.default_rng(random_state)
+        u = rng.normal(0, 1, size=(n, 1))
+        e_x = rng.uniform(-1, 1, size=(n, 1))
+        x = u + e_x
+        logits = np.column_stack([np.zeros(n), x + u, -x - u])
+        prob_a = softmax(logits, axis=1)
+        a = np.sum(rng.uniform(0, 1, size=(n, 1)) > np.cumsum(prob_a, axis=1)[:, :-1],
+            axis=1,
+            keepdims=True
+        )
+        e_z = rng.normal(0, 1, size=(n, 1))
+        z = x + 0.5 * u + 0.1 * e_z
+        e_w = rng.normal(0, 1, size=(n, 1))
+        w = x + 0.5 * u + 0.1 * e_w
+        e_y = rng.normal(0, 1, size=(n, 1))
+        y = 2 * (a == 1) + 5 * (a == 2) + x + w + u + 0.2 * e_y
+    elif mode == "continuous_a":
+        rng = np.random.default_rng(random_state)
+        u = rng.normal(0, 1, size=(n, 1))
+        e_x = rng.uniform(-1, 1, size=(n, 1))
+        x = u + e_x
+        e_z = rng.normal(0, 1, size=(n, 1))
+        z = x + 0.5 * u + 0.1 * e_z
+        e_a = rng.normal(0, 1, size=(n, 1))
+        a = 0.5 * x + 0.5 * u + 0.5 * z + e_a
+        e_w = rng.normal(0, 1, size=(n, 1))
+        w = x + 0.5 * u + 0.1 * e_w
+        e_y = rng.normal(0, 1, size=(n, 1))
+        y = a + x + w + u + 0.2 * e_y
+    elif mode == "no_x":
+        rng = np.random.default_rng(random_state)
+        u = rng.normal(0, 1, size=(n, 1))
+        prob_a = expit(-u)
+        a = rng.binomial(1, prob_a, size=(n, 1))
+        e_z = rng.normal(0, 1, size=(n, 1))
+        z = 0.5 * u + 0.1 * e_z
+        e_w = rng.normal(0, 1, size=(n, 1))
+        w = 0.5 * u + 0.1 * e_w
+        e_y = rng.normal(0, 1, size=(n, 1))
+        y = a + w + u + 0.2 * e_y
+        x = None
+    else:
+        raise ValueError("Invalid data generation mode.")
+
+    return y.ravel(), a.ravel(), z, w, x
+
