@@ -58,6 +58,22 @@ def generate_data(mode, n=1000, random_state=None):
         e_y = rng.normal(0, 1, size=(n, 1))
         y = a + w + u + 0.2 * e_y
         x = None
+    elif mode == "overidentified":
+        rng = np.random.default_rng(random_state)
+        u = rng.normal(0, 1, size=(n, 1))
+        e_x = rng.uniform(-1, 1, size=(n, 1))
+        x = u + e_x
+        prob_a = expit(-(x + u))
+        a = rng.binomial(1, prob_a, size=(n, 1))
+        e_z1 = rng.normal(0, 1, size=(n, 1))
+        e_z2 = rng.normal(0, 1, size=(n, 1))
+        z1 = x + 0.5 * u + 0.1 * e_z1
+        z2 = x + u + 0.2 * e_z2
+        z = np.column_stack((z1, z2))
+        e_w = rng.normal(0, 1, size=(n, 1))
+        w = x + 0.5 * u + 0.1 * e_w
+        e_y = rng.normal(0, 1, size=(n, 1))
+        y = a + x + w + u + 0.2 * e_y
     else:
         raise ValueError("Invalid data generation mode.")
 

@@ -20,7 +20,8 @@ from src.py_pci.p2sls import Proximal2SLS
         ("polytomous_a", [0, 1, 2], [0, 2, 5], "polytomous", construct_zax_onehot, construct_wax_onehot), 
         ("continuous_a", [-1, 0, 1, 3], [-1, 0, 1, 3], "continuous", construct_zax_simple, construct_wax_simple), 
         ("no_x", [0, 1], [0, 1], "binary", construct_zax_simple, construct_wax_simple), 
-        ("binary_a", [0, 1], [0, 1], "binary", construct_zax_interaction, construct_wax_interaction)
+        ("binary_a", [0, 1], [0, 1], "binary", construct_zax_interaction, construct_wax_interaction), 
+        ("overidentified", [0, 1], [0, 1], "binary", construct_zax_simple, construct_wax_simple)
     ]
 )
 def test_correctness_p2sls_mean(mode, a_list, true_mean, treatment_type, construct_features_stage1, construct_features_stage2):
@@ -37,7 +38,8 @@ def test_correctness_p2sls_mean(mode, a_list, true_mean, treatment_type, constru
         ("polytomous_a", [0, 0, 1], [1, 2, 2], [2, 5, 3], "polytomous", construct_zax_onehot, construct_wax_onehot), 
         ("continuous_a", [-1, 0], [1, 3], [2, 3], "continuous", construct_zax_simple, construct_wax_simple), 
         ("no_x", [0], [1], [1], "binary", construct_zax_simple, construct_wax_simple), 
-        ("binary_a", [0], [1], [1], "binary", construct_zax_interaction, construct_wax_interaction)
+        ("binary_a", [0], [1], [1], "binary", construct_zax_interaction, construct_wax_interaction), 
+        ("overidentified", [0], [1], [1], "binary", construct_zax_simple, construct_wax_simple)
     ]
 )
 def test_correctness_p2sls_ate(mode, a0_list, a1_list, true_ate, treatment_type, construct_features_stage1, construct_features_stage2):
