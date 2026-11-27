@@ -1,4 +1,4 @@
-'''Implement tests for the output dimensions of ProximalGMM.'''
+'''Implement tests for the output dimensions of Proximal2SLS.'''
 
 import pytest
 import numpy as np
