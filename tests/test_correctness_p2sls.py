@@ -1,4 +1,4 @@
-'''Test the correctness of the estimated mean potential outcome and ATE from P2SLS.'''
+'''Test the correctness of the estimated mean potential outcome and ATE from Proximal2SLS.'''
 
 import pytest
 import numpy as np
