@@ -63,37 +63,37 @@ def generate_data(mode, n=1000, random_state=None):
 
     return y.ravel(), a.ravel(), z, w, x
 
-def construct_features_stage2_simple(w, a, x=None):
+def construct_wax_simple(w, a, x=None):
     if x is not None:
         return np.column_stack((np.ones(len(a)), w, a, x))
     else:
         return np.column_stack((np.ones(len(a)), w, a))
 
-def construct_features_stage1_simple(z, a, x=None):
+def construct_zax_simple(z, a, x=None):
     if x is not None:
         return np.column_stack((np.ones(len(a)), z, a, x))
     else:
         return np.column_stack((np.ones(len(a)), z, a))
 
-def construct_features_stage2_onehot(w, a, x=None):
+def construct_wax_onehot(w, a, x=None):
     if x is not None:
         return np.column_stack((np.ones(len(a)), w, a==1, a==2, x))
     else:
         return np.column_stack((np.ones(len(a)), w, a==1, a==2))
 
-def construct_features_stage1_onehot(z, a, x=None):
+def construct_zax_onehot(z, a, x=None):
     if x is not None:
         return np.column_stack((np.ones(len(a)), z, a==1, a==2, x))
     else:
         return np.column_stack((np.ones(len(a)), z, a==1, a==2))
 
-def construct_features_stage2_interaction(w, a, x=None):
+def construct_wax_interaction(w, a, x=None):
     if x is not None:
         return np.column_stack((np.ones(len(a)), w, a, x, w*a[:, None]))
     else:
         return np.column_stack((np.ones(len(a)), w, a, w*a[:, None]))
 
-def construct_features_stage1_interaction(z, a, x=None):
+def construct_zax_interaction(z, a, x=None):
     if x is not None:
         return np.column_stack((np.ones(len(a)), z, a, x, z*a[:, None]))
     else:
