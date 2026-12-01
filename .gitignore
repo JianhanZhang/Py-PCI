@@ -228,3 +228,9 @@ __marimo__/
 .LSOverride
 ._*
 .venv/
+
+# Sphinx generated documentation
+docs/build/
+
+# Other stuff
+notebook.txt

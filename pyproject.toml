@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "py-pci"
+version = "0.1.0"
+description = "A Python package for proximal causal inference."
+readme = "README.md"
+requires-python = ">=3.10"
+
+authors = [
+    {name = "Jianhan Zhang"}
+]
+
+dependencies = [
+    "numpy",
+    "scipy",
+    "pandas"
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest"
+]
+
+docs = [
+    "sphinx",
+    "sphinx-rtd-theme"
+]
+
+demo = [
+    "matplotlib",
+    "statsmodels",
+    "joblib",
+    "tqdm",
+    "jupyter"
+]
+
+[project.urls]
+Repository = "https://github.com/JianhanZhang/Py-PCI"
+
+[tool.setuptools.packages.find]
+where = ["src"]
