@@ -12,6 +12,7 @@ def run_ate_pipeline(a0_list,
                      nco, 
                      covariates=None, 
                      n_bootstrap=500, 
+                     n_jobs=1, 
                      confidence_level=0.95, 
                      ci_method="percentile", 
                      random_state=None):
@@ -47,6 +48,8 @@ def run_ate_pipeline(a0_list,
         Observed covariates, or None if no observed covariates are included.
     n_bootstrap : int, default=500
         Number of bootstrap replications per estimator, at least 2.
+    n_jobs : int, default=1
+        Number of parallel jobs to run. If -1, use all available cores.
     confidence_level : float, default=0.95
         Nominal confidence level, strictly between 0 and 1.
     ci_method : {"percentile", "normal"}, default="percentile"
@@ -147,9 +150,9 @@ def run_ate_pipeline(a0_list,
     for key, value in pci_methods.items():
         value.fit(y=outcome, a=treatment, z=nce, w=nco, x=covariates)
         ate_hat = value.estimate_ate(a0_list=a0_list, a1_list=a1_list)
-        bootstrap_models = value.bootstrap_models(n_bootstrap=n_bootstrap, random_state=random_state)
-        bootstrap_std = value.bootstrap_std_for_ate(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, bootstrap_models=bootstrap_models, random_state=random_state)
-        bootstrap_ci = value.bootstrap_ci_for_ate(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, confidence_level=confidence_level, method=ci_method, point_estimates=ate_hat, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_models = value.bootstrap_models(n_bootstrap=n_bootstrap, n_jobs=n_jobs, random_state=random_state)
+        bootstrap_std = value.bootstrap_std_for_ate(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_ci = value.bootstrap_ci_for_ate(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, confidence_level=confidence_level, method=ci_method, point_estimates=ate_hat, bootstrap_models=bootstrap_models, random_state=random_state)
 
         results_add = pd.DataFrame({
             "pci_method": np.repeat(key, repeats=len(a0_list)), 
@@ -172,7 +175,8 @@ def run_potential_outcome_pipeline(a_list,
                                   nce, 
                                   nco, 
                                   covariates=None, 
-                                  n_bootstrap=500, 
+                                  n_bootstrap=500, \
+                                  n_jobs=1,
                                   confidence_level=0.95, 
                                   ci_method="percentile", 
                                   random_state=None):
@@ -207,6 +211,8 @@ def run_potential_outcome_pipeline(a_list,
         Observed covariates, or None if no observed covariates are included.
     n_bootstrap : int, default=500
         Number of bootstrap replications per estimator, at least 2.
+    n_jobs : int, default=1
+        Number of parallel jobs to run. If -1, use all available cores.
     confidence_level : float, default=0.95
         Nominal confidence level, strictly between 0 and 1.
     ci_method : {"percentile", "normal"}, default="percentile"
@@ -300,9 +306,9 @@ def run_potential_outcome_pipeline(a_list,
     for key, value in pci_methods.items():
         value.fit(y=outcome, a=treatment, z=nce, w=nco, x=covariates)
         ate_hat = value.estimate_mean(a_list=a_list)
-        bootstrap_models = value.bootstrap_models(n_bootstrap=n_bootstrap, random_state=random_state)
-        bootstrap_std = value.bootstrap_std_for_mean(a_list=a_list, n_bootstrap=n_bootstrap, bootstrap_models=bootstrap_models, random_state=random_state)
-        bootstrap_ci = value.bootstrap_ci_for_mean(a_list=a_list, n_bootstrap=n_bootstrap, confidence_level=confidence_level, method=ci_method, point_estimates=ate_hat, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_models = value.bootstrap_models(n_bootstrap=n_bootstrap, n_jobs=n_jobs, random_state=random_state)
+        bootstrap_std = value.bootstrap_std_for_mean(a_list=a_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_ci = value.bootstrap_ci_for_mean(a_list=a_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, confidence_level=confidence_level, method=ci_method, point_estimates=ate_hat, bootstrap_models=bootstrap_models, random_state=random_state)
 
         results_add = pd.DataFrame({
             "pci_method": np.repeat(key, repeats=len(a_list)), 

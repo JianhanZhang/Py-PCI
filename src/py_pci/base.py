@@ -1,6 +1,7 @@
 '''Base class of proximal outcome regression methods.'''
 from abc import ABC, abstractmethod
 import numpy as np
+from joblib import Parallel, delayed, parallel_config
 from .utils import bootstrap_ci
 
 class BaseProximalOR(ABC):
@@ -207,8 +208,21 @@ class BaseProximalOR(ABC):
             raise ValueError("a0_list and a1_list must have the same length.")
         return self.estimate_mean(a1_list) - self.estimate_mean(a0_list)
 
+    def _fit_bootstrap_model(self, indices):
+        """Fit a new estimator on a single bootstrap sample."""
+        y_b = self.y[indices]
+        a_b = self.a[indices]
+        z_b = self.z[indices]
+        w_b = self.w[indices]
+        x_b = self.x[indices] if self.x is not None else None
+
+        model_b = self._new_unfitted()
+        model_b.fit(y=y_b, a=a_b, z=z_b, w=w_b, x=x_b)
+
+        return model_b
+
     # Bootstrap-based inference
-    def bootstrap_models(self, n_bootstrap=500, random_state=None):
+    def bootstrap_models(self, n_bootstrap=500, n_jobs=1, random_state=None):
         """Refit the estimator on nonparametric bootstrap samples.
 
         Draw samples of the original size with replacement from the fitted data.
@@ -219,6 +233,8 @@ class BaseProximalOR(ABC):
         ----------
         n_bootstrap : int, default=500
             Number of bootstrap replications. Must be at least 2.
+        n_jobs : int, default=1
+            Number of parallel jobs to run. If -1, use all available cores.
         random_state : int, numpy.random.Generator or None, optional
             Random seed or generator accepted by ``numpy.random.default_rng``.
             An integer seed makes the bootstrap resampling reproducible. A supplied
@@ -257,27 +273,19 @@ class BaseProximalOR(ABC):
         rng = np.random.default_rng(random_state)
         n = len(self.y)
 
-        bootstrap_models = []
-        for b in range(n_bootstrap):
-            # Bootstrap the indices
-            indices = rng.choice(n, size=n, replace=True)
+        bootstrap_indices = (rng.choice(n, size=n, replace=True) for _ in range(n_bootstrap))
 
-            # Construct the bootstrap dataset
-            y_b = self.y[indices]
-            a_b = self.a[indices]
-            z_b = self.z[indices]
-            w_b = self.w[indices]
-            x_b = (self.x[indices] if self.x is not None else None)
+        if n_jobs == 1:
+            bootstrap_models = [self._fit_bootstrap_model(indices) for indices in bootstrap_indices]
+        else:
+            with parallel_config(backend="loky", inner_max_num_threads=1):
+                bootstrap_models = Parallel(n_jobs=n_jobs)(
+                    delayed(self._fit_bootstrap_model)(indices) for indices in bootstrap_indices
+                )
 
-            # Fit a new model using the bootstrap dataset
-            model_b = self._new_unfitted()
-            model_b.fit(y=y_b, a=a_b, z=z_b, w=w_b, x=x_b)
-
-            # Add the fitted model to the list of all bootstrap models
-            bootstrap_models.append(model_b)
         return bootstrap_models
 
-    def _bootstrap_means(self, a_list, n_bootstrap, bootstrap_models=None, random_state=None):
+    def _bootstrap_means(self, a_list, n_bootstrap, n_jobs, bootstrap_models=None, random_state=None):
         """Compute potential outcome means across bootstrap models, and return an array of shape (n_levels, n_bootstrap). Generate the bootstrap models if none are supplied."""
         self._check_is_fitted()
         if bootstrap_models is not None:
@@ -286,7 +294,7 @@ class BaseProximalOR(ABC):
             elif n_bootstrap < 2:
                 raise ValueError("Number of models in bootstrap_models must be at least 2.")
         else:
-            bootstrap_models = self.bootstrap_models(n_bootstrap=n_bootstrap, random_state=random_state)
+            bootstrap_models = self.bootstrap_models(n_bootstrap=n_bootstrap, n_jobs=n_jobs, random_state=random_state)
 
         # Compute the mean for every bootstrap model
         bootstrap_means = np.zeros((len(a_list), n_bootstrap))
@@ -295,7 +303,7 @@ class BaseProximalOR(ABC):
 
         return bootstrap_means
 
-    def _bootstrap_ates(self, a0_list, a1_list, n_bootstrap, bootstrap_models=None, random_state=None):
+    def _bootstrap_ates(self, a0_list, a1_list, n_bootstrap, n_jobs, bootstrap_models=None, random_state=None):
         """Compute paired ATE contrasts across bootstrap models, and return an array of shape (n_contrasts, n_bootstrap). Generate the bootstrap models if none are supplied."""
         self._check_is_fitted()
 
@@ -308,7 +316,7 @@ class BaseProximalOR(ABC):
             if n_bootstrap != len(bootstrap_models):
                 raise ValueError("Number of models in bootstrap_models must equal n_bootstrap.")
         else:
-            bootstrap_models = self.bootstrap_models(n_bootstrap=n_bootstrap, random_state=random_state)
+            bootstrap_models = self.bootstrap_models(n_bootstrap=n_bootstrap, n_jobs=n_jobs, random_state=random_state)
 
         # Compute the ATE for every bootstrap model
         bootstrap_ates = np.zeros((len(a0_list), n_bootstrap))
@@ -317,7 +325,7 @@ class BaseProximalOR(ABC):
 
         return bootstrap_ates
 
-    def bootstrap_variance_for_mean(self, a_list, n_bootstrap, bootstrap_models=None, random_state=None):
+    def bootstrap_variance_for_mean(self, a_list, n_bootstrap, n_jobs=1, bootstrap_models=None, random_state=None):
         """Estimate bootstrap variance for potential outcome means.
 
         Compute the sample variance of the bootstrap estimates for each requested
@@ -332,6 +340,8 @@ class BaseProximalOR(ABC):
             treatment level.
         n_bootstrap : int
             Number of bootstrap replications, at least 2.
+        n_jobs : int, default=1
+            Number of parallel jobs to run. If -1, use all available cores.
         bootstrap_models : list of BaseProximalOR or None, optional
             Previously fitted bootstrap models from :meth:`bootstrap_models`.
             Supply exactly ``n_bootstrap`` models generated from the same original
@@ -369,10 +379,10 @@ class BaseProximalOR(ABC):
         bootstrap_models : Generate reusable bootstrap models.
         bootstrap_ci_for_mean : Construct pointwise confidence intervals.
         """
-        bootstrap_means = self._bootstrap_means(a_list=a_list, n_bootstrap=n_bootstrap, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_means = self._bootstrap_means(a_list=a_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, bootstrap_models=bootstrap_models, random_state=random_state)
         return np.var(bootstrap_means, ddof=1, axis=1)
 
-    def bootstrap_variance_for_ate(self, a0_list, a1_list, n_bootstrap, bootstrap_models=None, random_state=None):
+    def bootstrap_variance_for_ate(self, a0_list, a1_list, n_bootstrap, n_jobs=1, bootstrap_models=None, random_state=None):
         """Estimate bootstrap variance for average treatment effect contrasts.
 
         Compute the sample variance of the bootstrap estimates for each requested
@@ -388,6 +398,8 @@ class BaseProximalOR(ABC):
             Both sequences must have the same length.
         n_bootstrap : int
             Number of bootstrap replications, at least 2.
+        n_jobs : int, default=1
+            Number of parallel jobs to run. If -1, use all available cores.
         bootstrap_models : list of BaseProximalOR or None, optional
             Previously fitted bootstrap models from :meth:`bootstrap_models`.
             Supply exactly ``n_bootstrap`` models generated from the same original
@@ -426,10 +438,10 @@ class BaseProximalOR(ABC):
         bootstrap_models : Generate reusable bootstrap models.
         bootstrap_ci_for_ate : Construct pointwise confidence intervals.
         """
-        bootstrap_ates = self._bootstrap_ates(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_ates = self._bootstrap_ates(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, bootstrap_models=bootstrap_models, random_state=random_state)
         return np.var(bootstrap_ates, ddof=1, axis=1)
 
-    def bootstrap_std_for_mean(self, a_list, n_bootstrap, bootstrap_models=None, random_state=None):
+    def bootstrap_std_for_mean(self, a_list, n_bootstrap, n_jobs=1, bootstrap_models=None, random_state=None):
         """Estimate bootstrap standard error for potential outcome means.
 
         Compute the sample standard deviation of the bootstrap estimates for each requested
@@ -444,6 +456,8 @@ class BaseProximalOR(ABC):
             treatment level.
         n_bootstrap : int
             Number of bootstrap replications, at least 2.
+        n_jobs : int, default=1
+            Number of parallel jobs to run. If -1, use all available cores.
         bootstrap_models : list of BaseProximalOR or None, optional
             Previously fitted bootstrap models from :meth:`bootstrap_models`.
             Supply exactly ``n_bootstrap`` models generated from the same original
@@ -481,10 +495,10 @@ class BaseProximalOR(ABC):
         bootstrap_models : Generate reusable bootstrap models.
         bootstrap_ci_for_mean : Construct pointwise confidence intervals.
         """
-        bootstrap_means = self._bootstrap_means(a_list=a_list, n_bootstrap=n_bootstrap, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_means = self._bootstrap_means(a_list=a_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, bootstrap_models=bootstrap_models, random_state=random_state)
         return np.std(bootstrap_means, ddof=1, axis=1)
 
-    def bootstrap_std_for_ate(self, a0_list, a1_list, n_bootstrap, bootstrap_models=None, random_state=None):
+    def bootstrap_std_for_ate(self, a0_list, a1_list, n_bootstrap, n_jobs=1, bootstrap_models=None, random_state=None):
         """Estimate bootstrap standard error for average treatment effect contrasts.
 
         Compute the sample standard deviation of the bootstrap estimates for each requested
@@ -500,6 +514,8 @@ class BaseProximalOR(ABC):
             Both sequences must have the same length.
         n_bootstrap : int
             Number of bootstrap replications, at least 2.
+        n_jobs : int, default=1
+            Number of parallel jobs to run. If -1, use all available cores.
         bootstrap_models : list of BaseProximalOR or None, optional
             Previously fitted bootstrap models from :meth:`bootstrap_models`.
             Supply exactly ``n_bootstrap`` models generated from the same original
@@ -538,10 +554,10 @@ class BaseProximalOR(ABC):
         bootstrap_models : Generate reusable bootstrap models.
         bootstrap_ci_for_ate : Construct pointwise confidence intervals.
         """
-        bootstrap_ates = self._bootstrap_ates(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_ates = self._bootstrap_ates(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, bootstrap_models=bootstrap_models, random_state=random_state)
         return np.std(bootstrap_ates, ddof=1, axis=1)
 
-    def bootstrap_ci_for_mean(self, a_list, n_bootstrap, confidence_level=0.95, method="percentile", point_estimates=None, bootstrap_models=None, random_state=None):
+    def bootstrap_ci_for_mean(self, a_list, n_bootstrap, n_jobs=1, confidence_level=0.95, method="percentile", point_estimates=None, bootstrap_models=None, random_state=None):
         """Construct pointwise bootstrap confidence intervals for potential outcome means.
 
         Use the fitted bridge estimates from nonparametric bootstrap samples to
@@ -555,6 +571,8 @@ class BaseProximalOR(ABC):
             treatment level.
         n_bootstrap : int
             Number of bootstrap replications, at least 2.
+        n_jobs : int, default=1
+            Number of parallel jobs to run. If -1, use all available cores.
         confidence_level : float, default=0.95
             Nominal confidence level, strictly between 0 and 1.
         method : {"percentile", "normal"}, default="percentile"
@@ -607,12 +625,12 @@ class BaseProximalOR(ABC):
         bootstrap_std_for_mean : Estimate bootstrap standard errors.
         """
         point_estimates = np.array(point_estimates) if point_estimates is not None else None
-        bootstrap_means = self._bootstrap_means(a_list=a_list, n_bootstrap=n_bootstrap, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_means = self._bootstrap_means(a_list=a_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, bootstrap_models=bootstrap_models, random_state=random_state)
         if point_estimates is None and method == "normal":
             point_estimates = self.estimate_mean(a_list=a_list)
         return bootstrap_ci(bootstrap_estimates=bootstrap_means, point_estimates=point_estimates, confidence_level=confidence_level, method=method)
 
-    def bootstrap_ci_for_ate(self, a0_list, a1_list, n_bootstrap, confidence_level=0.95, method="percentile", point_estimates=None, bootstrap_models=None, random_state=None):
+    def bootstrap_ci_for_ate(self, a0_list, a1_list, n_bootstrap, n_jobs=1, confidence_level=0.95, method="percentile", point_estimates=None, bootstrap_models=None, random_state=None):
         """Construct pointwise bootstrap confidence intervals for average treatment effect contrasts.
 
         Use the fitted bridge estimates from nonparametric bootstrap samples to
@@ -627,6 +645,8 @@ class BaseProximalOR(ABC):
             Both sequences must have the same length.
         n_bootstrap : int
             Number of bootstrap replications, at least 2.
+        n_jobs : int, default=1
+            Number of parallel jobs to run. If -1, use all available cores.
         confidence_level : float, default=0.95
             Nominal confidence level, strictly between 0 and 1.
         method : {"percentile", "normal"}, default="percentile"
@@ -681,7 +701,7 @@ class BaseProximalOR(ABC):
         """
         point_estimates = np.array(point_estimates) if point_estimates is not None else None
 
-        bootstrap_ates = self._bootstrap_ates(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, bootstrap_models=bootstrap_models, random_state=random_state)
+        bootstrap_ates = self._bootstrap_ates(a0_list=a0_list, a1_list=a1_list, n_bootstrap=n_bootstrap, n_jobs=n_jobs, bootstrap_models=bootstrap_models, random_state=random_state)
         if point_estimates is None and method == "normal":
             point_estimates = self.estimate_ate(a0_list=a0_list, a1_list=a1_list)
         return bootstrap_ci(bootstrap_estimates=bootstrap_ates, point_estimates=point_estimates, confidence_level=confidence_level, method=method)
