@@ -101,7 +101,7 @@ make test
 
 ## Demos
 
-We provide two demos for `Py-PCI`.
+We provide two Jupyter Notebook-based demos for `Py-PCI`.
 
 [Demo 1:](https://github.com/JianhanZhang/Py-PCI/blob/main/demos/simulation_demo.ipynb) This demo replicates the simulation study in [1] using `Py-PCI`.
 
