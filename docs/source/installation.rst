@@ -1,6 +1,11 @@
 Installation
 ============
 
+Installation from PyPI
+---------------------
+
+Py-PCI is not yet available on PyPI. We recommend installing the package directly from its GitHub repository.
+
 Installation from Source
 ------------------------
 
