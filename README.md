@@ -7,7 +7,7 @@ tools for causal effect estimation and statistical inference in the
 presence of unmeasured confounding under appropriate identification 
 assumptions.
 
-Py-PCI Documentation
+[Py-PCI Documentation](https://py-pci.readthedocs.io/en/latest/)
 
 ## Main Features
 
