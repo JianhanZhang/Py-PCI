@@ -60,6 +60,12 @@ Then install the package:
    python -m pip install .
 ```
 
+Alternatively, it is also valid to run:
+
+```bash
+    make install
+```
+
 Required dependencies will be installed alongside the `Py-PCI`.
 
 ### Development Installation
@@ -69,6 +75,11 @@ installing the package in editable mode:
 
 ```bash
    python -m pip install -e .
+```
+
+Alternatively, it is also valid to run:
+```bash
+    make dev
 ```
 
 ### Verify the Installation
