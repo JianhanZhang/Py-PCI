@@ -24,6 +24,14 @@ Then install the package:
 
    python -m pip install .
 
+Alternatively, it is also valid to run:
+
+.. code-block:: bash
+
+   make install
+
+Required dependencies will be installed alongside the `Py-PCI`.
+
 Development Installation
 ------------------------
 
@@ -33,6 +41,12 @@ installing the package in editable mode:
 .. code-block:: bash
 
    python -m pip install -e .
+
+Alternatively, it is also valid to run:
+
+.. code-block:: bash
+
+   make dev
 
 Verify the Installation
 -----------------------
