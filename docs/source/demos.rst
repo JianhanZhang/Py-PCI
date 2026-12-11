@@ -14,7 +14,7 @@ It compares proximal causal inference with conventional estimators
 under different simulation settings and evaluates estimation
 performance and confidence interval coverage.
 
-Access the Demo 1 notebooks 
+Access the Demo 1 notebook 
 `here
 <https://github.com/JianhanZhang/Py-PCI/blob/main/demos/simulation_demo.ipynb>`_.
 
@@ -28,6 +28,6 @@ It demonstrates multiple negative control variables,
 overidentified GMM estimation, bootstrap inference, and
 high-level workflow pipelines.
 
-Access the demonstration notebooks in the
+Access the Demo 2 notebook 
 `here
 <https://github.com/JianhanZhang/Py-PCI/blob/main/demos/application_demo.ipynb>`_.
