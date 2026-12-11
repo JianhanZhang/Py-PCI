@@ -16,7 +16,8 @@ authors = [
 dependencies = [
     "numpy",
     "scipy",
-    "pandas"
+    "pandas", 
+    "joblib"
 ]
 
 [project.optional-dependencies]
@@ -32,7 +33,6 @@ docs = [
 demo = [
     "matplotlib",
     "statsmodels",
-    "joblib",
     "tqdm",
     "jupyter"
 ]
