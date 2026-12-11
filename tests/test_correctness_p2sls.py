@@ -11,7 +11,7 @@ from tests.utils import (
     construct_zax_interaction, 
     construct_wax_interaction
     )
-from src.py_pci.p2sls import Proximal2SLS
+from py_pci.p2sls import Proximal2SLS
 
 @pytest.mark.parametrize(
     "mode, a_list, true_mean, treatment_type, construct_features_stage1, construct_features_stage2", 

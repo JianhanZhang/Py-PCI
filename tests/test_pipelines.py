@@ -12,9 +12,9 @@ from tests.utils import (
     construct_zax_interaction, 
     construct_wax_interaction
     )
-from src.py_pci.p2sls import Proximal2SLS
-from src.py_pci.pgmm import ProximalGMM
-from src.py_pci.pipeline import run_ate_pipeline, run_potential_outcome_pipeline
+from py_pci.p2sls import Proximal2SLS
+from py_pci.pgmm import ProximalGMM
+from py_pci.pipeline import run_ate_pipeline, run_potential_outcome_pipeline
 
 @pytest.mark.parametrize(
     "n_bootstrap",
