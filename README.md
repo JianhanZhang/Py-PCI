@@ -107,6 +107,15 @@ We provide two Jupyter Notebook-based demos for `Py-PCI`.
 
 [Demo 2:](https://github.com/JianhanZhang/Py-PCI/blob/main/demos/application_demo.ipynb) This demo uses `Py-PCI` to analyze a synthetic healthcare dataset.
 
+To run the demos, first install `Py-PCI` following instructions in earlier sections. Then, launch Jupyter Notebook from the `demos/` directory:
+
+```bash
+cd demos
+python -m notebook
+```
+
+Open the desired demo notebook and run all cells sequentially.
+
 ## References
 
 [1] Miao, W., Shi, X., Li, Y., and Tchetgen Tchetgen, E. J.
